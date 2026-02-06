@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoopTile — Seamless Tiling GIF Generator</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: #16213e;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header h1 img {
+            width: 32px;
+            height: 32px;
+        }
+
+        .header h1 span {
+            color: #4fc3f7;
+        }
+
+        /* Main layout */
+        .main {
+            display: flex;
+            height: calc(100vh - 45px);
+            height: calc(100dvh - 45px);
+        }
+
+        /* Preview panel */
+        .preview-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #0f0f23;
+            min-width: 0;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            border: 1px solid #333;
+            border-radius: 4px;
+            overflow: hidden;
+            max-width: 100%;
+            max-height: calc(100vh - 120px);
+            aspect-ratio: 1;
+        }
+
+        #preview-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        .preview-footer {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Controls panel */
+        .controls-panel {
+            width: 340px;
+            min-width: 340px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #16213e;
+            border-left: 1px solid #0f3460;
+        }
+
+        /* Sections */
+        .section {
+            margin-bottom: 16px;
+        }
+
+        .section-header {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #4fc3f7;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        /* Control row */
+        .control-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            gap: 8px;
+        }
+
+        .control-row label {
+            width: 90px;
+            min-width: 90px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .control-row input[type="range"] {
+            flex: 1;
+            height: 4px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #333;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .control-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #4fc3f7;
+            cursor: pointer;
+        }
+
+        .control-row .val {
+            width: 52px;
+            min-width: 52px;
+            text-align: right;
+            font-size: 11px;
+            color: #aaa;
+            font-family: monospace;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 3px;
+            padding: 2px 4px;
+            outline: none;
+            -moz-appearance: textfield;
+        }
+
+        .control-row .val:hover {
+            border-color: #333;
+            background: #1a1a2e;
+        }
+
+        .control-row .val:focus {
+            border-color: #4fc3f7;
+            color: #e0e0e0;
+            background: #1a1a2e;
+        }
+
+        .control-row .val::-webkit-inner-spin-button,
+        .control-row .val::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Select */
+        select {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select:focus { border-color: #4fc3f7; }
+
+        /* Toggle buttons */
+        .toggle-group {
+            display: flex;
+            gap: 0;
+            margin-bottom: 10px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 6px 12px;
+            background: #1a1a2e;
+            border: 1px solid #333;
+            color: #888;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .toggle-btn:first-child { border-radius: 4px 0 0 4px; }
+        .toggle-btn:last-child { border-radius: 0 4px 4px 0; }
+
+        .toggle-btn.active {
+            background: #0f3460;
+            color: #4fc3f7;
+            border-color: #4fc3f7;
+        }
+
+        /* Checkbox */
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            accent-color: #4fc3f7;
+        }
+
+        .checkbox-row label {
+            font-size: 12px;
+            color: #aaa;
+            cursor: pointer;
+        }
+
+        /* Color stops */
+        .color-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .color-row input[type="color"] {
+            width: 28px;
+            height: 28px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 0;
+            cursor: pointer;
+            background: none;
+        }
+
+        .color-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+        .color-row input[type="color"]::-webkit-color-swatch { border: none; border-radius: 2px; }
+
+        .color-row input[type="range"] {
+            flex: 1;
+            height: 4px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #333;
+            border-radius: 2px;
+        }
+
+        .color-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4fc3f7;
+            cursor: pointer;
+        }
+
+        .color-row .stop-val {
+            width: 32px;
+            text-align: right;
+            font-size: 10px;
+            color: #666;
+            font-family: monospace;
+        }
+
+        /* Gradient preview */
+        .gradient-preview {
+            height: 16px;
+            border-radius: 3px;
+            margin-bottom: 8px;
+            border: 1px solid #333;
+        }
+
+        /* Export section */
+        .export-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .export-row label {
+            font-size: 12px;
+            color: #aaa;
+            width: 50px;
+            min-width: 50px;
+        }
+
+        .export-row input[type="number"] {
+            width: 60px;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 3px 6px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .export-row input[type="number"]:focus { border-color: #4fc3f7; }
+
+        .export-row select {
+            flex: 1;
+        }
+
+        /* Buttons */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            margin-bottom: 6px;
+        }
+
+        .btn-primary {
+            background: #4fc3f7;
+            color: #0a0a1a;
+        }
+
+        .btn-primary:hover { background: #81d4fa; }
+        .btn-primary:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: #333;
+            color: #ccc;
+        }
+
+        .btn-secondary:hover { background: #444; }
+        .btn-secondary:disabled { background: #222; color: #555; cursor: not-allowed; }
+
+        /* Progress bar */
+        .progress-bar {
+            display: none;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #4fc3f7;
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        /* Texture drop zone */
+        .drop-zone {
+            border: 2px dashed #333;
+            border-radius: 6px;
+            padding: 20px 16px;
+            text-align: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drop-zone:hover { border-color: #4fc3f7; background: rgba(79, 195, 247, 0.04); }
+
+        .drop-zone.dragover {
+            border-color: #4fc3f7;
+            background: rgba(79, 195, 247, 0.1);
+            border-style: solid;
+        }
+
+        .drop-zone input[type="file"] { display: none; }
+
+        .drop-zone-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .drop-zone-content p {
+            font-size: 12px;
+            color: #888;
+            margin: 0;
+        }
+
+        .drop-zone-hint {
+            font-size: 10px !important;
+            color: #555 !important;
+        }
+
+        .drop-zone-browse {
+            color: #4fc3f7;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .drop-zone-img {
+            max-width: 100%;
+            max-height: 100px;
+            border-radius: 4px;
+            image-rendering: pixelated;
+        }
+
+        .drop-zone-img.hidden { display: none; }
+
+        /* Hidden */
+        .hidden { display: none !important; }
+
+        /* Scrollbar */
+        .controls-panel::-webkit-scrollbar { width: 6px; }
+        .controls-panel::-webkit-scrollbar-track { background: transparent; }
+        .controls-panel::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        .controls-panel::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        /* Toggle controls button */
+        .toggle-controls-btn {
+            background: none;
+            border: 1px solid #333;
+            border-radius: 4px;
+            color: #aaa;
+            cursor: pointer;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+        .toggle-controls-btn:hover { border-color: #4fc3f7; color: #4fc3f7; }
+
+        /* Collapsible controls panel */
+        .controls-panel {
+            transition: width 0.25s ease, min-width 0.25s ease, padding 0.25s ease;
+        }
+
+        body.controls-collapsed .controls-panel {
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            border-left-color: transparent;
+            overflow: hidden;
+        }
+
+        /* Backdrop overlay */
+        .controls-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 99;
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 14px; }
+            .header { padding: 8px 12px; }
+
+            .preview-panel { padding: 10px; }
+
+            .canvas-wrapper {
+                max-height: calc(100vh - 90px);
+                max-height: calc(100dvh - 90px);
+            }
+
+            .controls-panel {
+                position: fixed;
+                top: 45px;
+                right: 0;
+                bottom: 0;
+                width: 85vw;
+                max-width: 340px;
+                min-width: 0;
+                z-index: 100;
+                transition: transform 0.25s ease;
+                overflow-y: auto;
+            }
+
+            body.controls-collapsed .controls-panel {
+                width: 85vw;
+                max-width: 340px;
+                padding: 12px;
+                border-left: 1px solid #0f3460;
+                overflow-y: auto;
+                transform: translateX(100%);
+            }
+
+            body:not(.controls-collapsed) .controls-panel {
+                transform: translateX(0);
+            }
+
+            body:not(.controls-collapsed) .controls-backdrop {
+                display: block;
+            }
+
+            .control-row label {
+                width: 80px;
+                min-width: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><img src="./favicon.svg" alt="LoopTile logo">LoopTile <span>GIF Generator</span></h1>
+        <div style="display:flex;align-items:center;gap:8px;">
+            <select id="preset-select" style="width: 160px;">
+                <option value="" disabled>Load Preset...</option>
+                <option value="ocean-caustics">Ocean Caustics</option>
+                <option value="shallow-water">Shallow Water</option>
+                <option value="deep-ocean">Deep Ocean</option>
+                <option value="lava-flow">Lava Flow</option>
+                <option value="acid-pool">Acid Pool</option>
+                <option value="dark-water">Dark Water</option>
+                <option value="magma">Magma</option>
+                <option value="plasma">Plasma</option>
+            </select>
+            <button id="toggle-controls" class="toggle-controls-btn" title="Toggle Controls">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <line x1="15" y1="3" x2="15" y2="21"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="controls-backdrop" id="controls-backdrop"></div>
+        <!-- Preview -->
+        <div class="preview-panel">
+            <div class="canvas-wrapper">
+                <canvas id="preview-canvas" width="512" height="512"></canvas>
+            </div>
+            <div class="preview-footer">
+                <div class="checkbox-row">
+                    <input type="checkbox" id="show-tiled">
+                    <label for="show-tiled">Show Tiled (2x2)</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-panel">
+            <!-- Mode -->
+            <div class="section">
+                <div class="section-header">Mode</div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" id="mode-procedural">Procedural</button>
+                    <button class="toggle-btn" id="mode-texture">Texture</button>
+                </div>
+            </div>
+
+            <!-- Procedural controls -->
+            <div id="procedural-controls">
+                <div class="section">
+                    <div class="section-header">Noise</div>
+
+                    <div class="control-row">
+                        <label>Type</label>
+                        <select id="noise-type" style="flex:1">
+                            <option value="0">Simplex</option>
+                            <option value="1">Worley (Voronoi)</option>
+                            <option value="2">Caustics</option>
+                            <option value="3">Ridged</option>
+                        </select>
+                    </div>
+
+                    <div class="control-row">
+                        <label>Scale</label>
+                        <input type="range" id="scale" min="0.5" max="10" step="0.1" value="3.0">
+                        <input type="number" class="val" id="scale-val" value="3.0" min="0.5" max="10" step="0.1">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Speed</label>
+                        <input type="range" id="speed" min="0" max="3" step="0.05" value="0.8">
+                        <input type="number" class="val" id="speed-val" value="0.8" min="0" max="3" step="0.05">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Octaves</label>
+                        <input type="range" id="octaves" min="1" max="8" step="1" value="3">
+                        <input type="number" class="val" id="octaves-val" value="3" min="1" max="8" step="1">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Lacunarity</label>
+                        <input type="range" id="lacunarity" min="1.0" max="4.0" step="0.1" value="2.0">
+                        <input type="number" class="val" id="lacunarity-val" value="2.0" min="1.0" max="4.0" step="0.1">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Persistence</label>
+                        <input type="range" id="persistence" min="0.1" max="1.0" step="0.05" value="0.5">
+                        <input type="number" class="val" id="persistence-val" value="0.50" min="0.1" max="1.0" step="0.05">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Distortion</label>
+                        <input type="range" id="distortion" min="0" max="2" step="0.05" value="0.2">
+                        <input type="number" class="val" id="distortion-val" value="0.20" min="0" max="2" step="0.05">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Texture controls -->
+            <div id="texture-controls" style="display: none;">
+                <div class="section">
+                    <div class="section-header">Source Texture</div>
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-content" id="drop-zone-content">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <p>Drop image here or <span class="drop-zone-browse">browse</span></p>
+                            <p class="drop-zone-hint">Tiling textures work best</p>
+                        </div>
+                        <img id="drop-zone-preview" class="drop-zone-img hidden" />
+                        <input type="file" id="texture-upload" accept="image/*">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Distortion</label>
+                        <input type="range" id="tex-distortion" min="0" max="5" step="0.05" value="0.5">
+                        <input type="number" class="val" id="tex-distortion-val" value="0.50" min="0" max="5" step="0.05">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Scale</label>
+                        <input type="range" id="tex-scale" min="0.5" max="10" step="0.1" value="2.0">
+                        <input type="number" class="val" id="tex-scale-val" value="2.0" min="0.5" max="10" step="0.1">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Speed</label>
+                        <input type="range" id="tex-speed" min="0" max="3" step="0.05" value="0.8">
+                        <input type="number" class="val" id="tex-speed-val" value="0.80" min="0" max="3" step="0.05">
+                    </div>
+
+                    <div class="control-row">
+                        <label>Octaves</label>
+                        <input type="range" id="tex-octaves" min="1" max="6" step="1" value="2">
+                        <input type="number" class="val" id="tex-octaves-val" value="2" min="1" max="6" step="1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flow -->
+            <div class="section">
+                <div class="section-header">Flow</div>
+
+                <div class="control-row">
+                    <label>Direction</label>
+                    <input type="range" id="flow-angle" min="0" max="360" step="1" value="0">
+                    <input type="number" class="val" id="flow-angle-val" value="0" min="0" max="360" step="1">
+                </div>
+
+                <div class="control-row">
+                    <label>Flow Speed</label>
+                    <input type="range" id="flow-speed" min="0" max="5" step="1" value="0">
+                    <input type="number" class="val" id="flow-speed-val" value="0" min="0" max="5" step="1">
+                </div>
+            </div>
+
+            <!-- Colors -->
+            <div class="section" id="colors-section">
+                <div class="section-header">Colors</div>
+
+                <div class="control-row">
+                    <label>Preset</label>
+                    <select id="color-preset" style="flex:1">
+                        <option value="">Custom</option>
+                        <option value="ocean-caustics">Ocean</option>
+                        <option value="shallow-water">Shallow Water</option>
+                        <option value="lava-flow">Lava</option>
+                        <option value="acid-pool">Acid</option>
+                        <option value="dark-water">Dark Water</option>
+                        <option value="magma">Magma</option>
+                        <option value="plasma">Plasma</option>
+                    </select>
+                </div>
+
+                <div id="gradient-preview" class="gradient-preview"></div>
+
+                <div class="color-row">
+                    <input type="color" id="color-0" value="#001a33">
+                    <input type="range" id="stop-0" min="0" max="1" step="0.01" value="0">
+                    <span class="stop-val">0.00</span>
+                </div>
+                <div class="color-row">
+                    <input type="color" id="color-1" value="#003366">
+                    <input type="range" id="stop-1" min="0" max="1" step="0.01" value="0.3">
+                    <span class="stop-val">0.30</span>
+                </div>
+                <div class="color-row">
+                    <input type="color" id="color-2" value="#0077aa">
+                    <input type="range" id="stop-2" min="0" max="1" step="0.01" value="0.6">
+                    <span class="stop-val">0.60</span>
+                </div>
+                <div class="color-row">
+                    <input type="color" id="color-3" value="#33ccff">
+                    <input type="range" id="stop-3" min="0" max="1" step="0.01" value="0.85">
+                    <span class="stop-val">0.85</span>
+                </div>
+                <div class="color-row">
+                    <input type="color" id="color-4" value="#ccffff">
+                    <input type="range" id="stop-4" min="0" max="1" step="0.01" value="1">
+                    <span class="stop-val">1.00</span>
+                </div>
+            </div>
+
+            <!-- Adjustments -->
+            <div class="section">
+                <div class="section-header">Adjustments</div>
+
+                <div class="control-row">
+                    <label>Brightness</label>
+                    <input type="range" id="brightness" min="-0.5" max="0.5" step="0.01" value="0.05">
+                    <input type="number" class="val" id="brightness-val" value="0.05" min="-0.5" max="0.5" step="0.01">
+                </div>
+
+                <div class="control-row">
+                    <label>Contrast</label>
+                    <input type="range" id="contrast" min="0.5" max="3" step="0.05" value="1.3">
+                    <input type="number" class="val" id="contrast-val" value="1.30" min="0.5" max="3" step="0.05">
+                </div>
+            </div>
+
+            <!-- Output -->
+            <div class="section">
+                <div class="section-header">Output</div>
+
+                <div class="export-row">
+                    <label>Size</label>
+                    <select id="size-preset">
+                        <option value="32">32 x 32</option>
+                        <option value="64">64 x 64</option>
+                        <option value="128" selected>128 x 128</option>
+                        <option value="256">256 x 256</option>
+                        <option value="512">512 x 512</option>
+                        <option value="1024">1024 x 1024</option>
+                        <option value="2048">2048 x 2048</option>
+                    </select>
+                    <input type="number" id="export-width" value="128" min="16" max="2048" style="display:none">
+                    <input type="number" id="export-height" value="128" min="16" max="2048" style="display:none">
+                </div>
+
+                <div class="export-row">
+                    <label>Frames</label>
+                    <select id="export-frames">
+                        <option value="8">8</option>
+                        <option value="16">16</option>
+                        <option value="24">24</option>
+                        <option value="32" selected>32</option>
+                        <option value="48">48</option>
+                        <option value="64">64</option>
+                        <option value="96">96</option>
+                        <option value="128">128</option>
+                        <option value="192">192</option>
+                        <option value="256">256</option>
+                    </select>
+                </div>
+
+                <div class="export-row">
+                    <label>FPS</label>
+                    <select id="export-fps">
+                        <option value="8">8</option>
+                        <option value="10">10</option>
+                        <option value="12">12</option>
+                        <option value="15" selected>15</option>
+                        <option value="20">20</option>
+                        <option value="24">24</option>
+                        <option value="30">30</option>
+                        <option value="40">40</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+
+                <div id="export-progress" class="progress-bar">
+                    <div id="export-progress-fill" class="progress-fill"></div>
+                </div>
+
+                <button class="btn btn-primary" id="export-gif">Export GIF</button>
+                <button class="btn btn-secondary" id="export-spritesheet">Export Spritesheet</button>
+                <button class="btn btn-secondary" id="export-mp4">Export MP4</button>
+                <button class="btn btn-secondary" id="export-webm">Export WebM</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./lib/gif.js"></script>
+    <script type="module" src="./app.js?v=2"></script>
+</body>
+</html>
