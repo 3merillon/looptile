@@ -138,6 +138,7 @@ class App {
         document.getElementById('mode-texture').classList.toggle('active', textureMode);
         document.getElementById('procedural-controls').style.display = textureMode ? 'none' : '';
         document.getElementById('texture-controls').style.display = textureMode ? '' : 'none';
+        document.getElementById('colors-section').style.display = textureMode ? 'none' : '';
         this.renderer.setParams({ textureMode });
     }
 
