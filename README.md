@@ -2,6 +2,17 @@
 
 Browser-based generator for seamlessly tiling and looping animated GIFs. Water, lava, caustics, plasma — powered by WebGL 2 shaders.
 
+**[Live Demo](https://looptile.vercel.app/)**
+
+![LoopTile screenshot](screenshot.png)
+
+## Examples
+
+<p align="center">
+  <img src="water.gif" alt="Water caustics" width="256">
+  <img src="lava.gif" alt="Lava flow" width="256">
+</p>
+
 ## Features
 
 - **Procedural noise modes** — Simplex, Worley (Voronoi), Caustics, and Ridged noise
@@ -11,7 +22,7 @@ Browser-based generator for seamlessly tiling and looping animated GIFs. Water, 
 - **Directional flow** — Add scrolling motion that preserves tiling
 - **Customizable color gradients** — 5-stop gradient with presets (ocean, lava, acid, plasma, etc.)
 - **Adjustable parameters** — Scale, speed, octaves, lacunarity, persistence, distortion, brightness, contrast
-- **GIF export** — Configurable resolution (32-512px), frame count, and FPS
+- **GIF export** — Configurable resolution (32-2048px), frame count, and FPS
 - **MP4 / WebM video export** — High-quality video via browser MediaRecorder API
 - **Spritesheet export** — PNG spritesheet for game engines
 - **8 built-in presets** — Ocean Caustics, Shallow Water, Deep Ocean, Lava Flow, Acid Pool, Dark Water, Magma, Plasma
@@ -45,7 +56,7 @@ Install the [Live Server](https://marketplace.visualstudio.com/items?itemName=ri
 2. Switch between **Procedural** and **Texture** mode
 3. Toggle **Show Tiled (2x2)** to preview how the output tiles
 4. Set output **size**, **frame count**, and **FPS** under Output
-5. Click **Export GIF**, **Export WebM**, **Export MP4**, or **Export Spritesheet**
+5. Click **Export GIF**, **Export Spritesheet**, **Export MP4**, or **Export WebM**
 
 ## Project Structure
 
